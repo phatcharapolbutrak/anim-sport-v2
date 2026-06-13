@@ -86,8 +86,10 @@ class Orchestrator:
             ok  = [p for p in posts if p.success]
             bad = [p for p in posts if not p.success]
             logger.info(f"Posted {len(ok)}/{len(posts)} platforms")
+            for p in ok:
+                logger.info(f"  ✓ {p.platform}: post_id={p.post_id}")
             for p in bad:
-                logger.warning(f"  {p.platform}: {p.error}")
+                logger.error(f"  ✗ {p.platform} FAILED: {p.error}")
 
         except Exception as e:
             logger.error(f"Pipeline error [{sport}]: {e}", exc_info=True)

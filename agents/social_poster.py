@@ -33,6 +33,7 @@ class SocialPosterAgent(BaseAgent):
         self.public_base   = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
         # Resolve page-scoped token once at startup (fixes deprecated publish_actions error)
         self.fb_page_token = self._resolve_page_token()
+        self._log_config()
 
     async def execute(
         self,
@@ -51,16 +52,34 @@ class SocialPosterAgent(BaseAgent):
         results.append(fb_result)
 
         # ── YouTube Shorts (video) ────────────────────────────────────────────
-        if video and video.success and self._yt_configured():
-            results.append(self._post_youtube(
-                video.video_path, summary.headline, caption,
-            ))
+        if video and video.success:
+            if self._yt_configured():
+                results.append(self._post_youtube(
+                    video.video_path, summary.headline, caption,
+                ))
+            else:
+                self.logger.error(
+                    "YouTube skipped — YOUTUBE_CLIENT_ID / CLIENT_SECRET / REFRESH_TOKEN not all set"
+                )
+        elif not video or not video.success:
+            self.logger.warning("YouTube skipped — video generation failed or produced no file")
 
         # Instagram is disabled — posting to Facebook + YouTube Shorts only
 
         return results
 
     # ── Facebook ──────────────────────────────────────────────────────────────
+
+    def _log_config(self) -> None:
+        self.logger.info("── SocialPoster credential check ──")
+        self.logger.info(f"  FB_PAGE_ID        : {'✓ set' if self.fb_page_id else '✗ MISSING'}")
+        self.logger.info(f"  FB_ACCESS_TOKEN   : {'✓ set' if self.fb_token else '✗ MISSING'}")
+        self.logger.info(f"  FB page token     : {'✓ resolved' if self.fb_page_token and self.fb_page_token != self.fb_token else ('✗ same as user token (exchange failed)' if self.fb_page_token else '✗ EMPTY')}")
+        self.logger.info(f"  YOUTUBE_CLIENT_ID : {'✓ set' if self.yt_client_id else '✗ MISSING'}")
+        self.logger.info(f"  YOUTUBE_CLIENT_SECRET: {'✓ set' if self.yt_secret else '✗ MISSING'}")
+        self.logger.info(f"  YOUTUBE_REFRESH_TOKEN: {'✓ set' if self.yt_refresh else '✗ MISSING'}")
+        self.logger.info(f"  GOOGLE_TTS_API_KEY: {'✓ set' if os.getenv('GOOGLE_TTS_API_KEY') else '✗ MISSING (gTTS fallback)'}")
+        self.logger.info(f"  PUBLIC_BASE_URL   : {self.public_base or '(not set)'}")
 
     def _resolve_page_token(self) -> str:
         """
@@ -77,11 +96,16 @@ class SocialPosterAgent(BaseAgent):
                 params={"fields": "access_token", "access_token": self.fb_token},
                 timeout=10,
             )
-            page_token = resp.json().get("access_token", "")
+            body = resp.json()
+            page_token = body.get("access_token", "")
             if page_token:
                 return page_token
-        except Exception:
-            pass
+            # Log whatever FB returned so the reason is visible in Railway logs
+            self.logger.warning(
+                f"FB page token exchange returned no token: {body}"
+            )
+        except Exception as e:
+            self.logger.warning(f"FB page token exchange failed: {e}")
         return self.fb_token
 
     def _post_facebook(self, image_path: str, caption: str) -> tuple[PostResult, str]:
