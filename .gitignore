@@ -1,0 +1,27 @@
+# Secrets
+.env
+
+# Generated output
+output/
+data/posted_urls.json
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Media files (generated output)
+*.jpg
+*.jpeg
+*.png
+*.mp4
+*.mp3
+*.wav
+*.webp
+# Keep the brand logo — it's a required app asset
+!assets/logo.jpg
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/

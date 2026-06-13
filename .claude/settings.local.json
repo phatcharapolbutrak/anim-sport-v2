@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(pip install *)",
+      "PowerShell(python --version; python -m pip --version)",
+      "PowerShell(Get-Command *)",
+      "PowerShell(python3 --version; python3 -m pip --version)",
+      "PowerShell(Remove-Item *)",
+      "PowerShell(Get-ChildItem \"C:\\\\anim-sport-v2\" -Recurse -File | Where-Object { $_.Extension -in \".py\",\".txt\",\".toml\",\".env\" -and $_.FullName -notmatch \"\\\\.env$\" -or $_.Name -eq \".env.example\" } | Select-Object FullName | Sort-Object FullName)",
+      "PowerShell($cmds = @\\(\"python\", \"python3\", \"py -3\", \"py\"\\); foreach \\($c in $cmds\\) { try { $v = Invoke-Expression \"$c --version 2>&1\"; if \\($v -match \"Python\"\\) { Write-Host \"FOUND: $c -> $v\"; break } } catch {} })",
+      "PowerShell(winget install *)",
+      "PowerShell(Get-ChildItem -Path \"C:\\\\anim-sport-v2\" -Recurse -File | Select-Object FullName | ForEach-Object { $_.FullName })",
+      "PowerShell(New-Item *)"
+    ]
+  }
+}
